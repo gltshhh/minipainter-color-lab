@@ -182,6 +182,13 @@ input[type=text] { width: 10ch; }
 .ladder { display: flex; width: 100%; max-width: 260px; height: 26px; border-radius: 4px; overflow: hidden; box-shadow: inset 0 0 0 1px rgb(0 0 0 / .2); }
 .ladder i { flex: 1; background: var(--c); }
 .shield { width: 100%; max-width: 200px; justify-self: center; }
+.zpig { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+@media (max-width: 620px) { .zpig { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.zpig > div { display: grid; gap: 4px; align-content: start; min-width: 0; }
+.zpig .pair { width: 100%; height: 40px; }
+.zgrid { display: grid; grid-template-columns: minmax(0, 9rem) repeat(5, minmax(0, 1fr)); gap: 4px; align-items: center; }
+.zgrid i { display: block; height: 30px; border-radius: 3px; background: var(--c); box-shadow: inset 0 0 0 1px rgb(0 0 0 / .15); }
+.zgrid .small { overflow-wrap: anywhere; }
 
 /* collection */
 .vscale { width: 100%; height: auto; display: block; }
@@ -263,7 +270,19 @@ footer { font-size: .85rem; color: var(--muted); max-width: 75ch; }
 .crow .use { display: grid; gap: 4px; margin-top: 4px; }
 .crow .use > span { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; }
 .linkbtn { font: inherit; color: var(--ink); background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; text-decoration-color: var(--brass); text-underline-offset: 3px; }
-.chapcols[hidden] { display: none; }
+.chapcols[hidden], .picker[hidden], #zornPanel[hidden] { display: none; }
+.pals { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 6px; }
+.pal { width: 100%; display: grid; gap: 4px; font: inherit; font-size: .8rem; color: inherit; text-align: left; background: var(--well); border: 1px solid transparent; border-radius: var(--r); padding: 5px; cursor: pointer; }
+.pal:hover { border-color: var(--line); }
+.pal[aria-pressed="true"] { border-color: var(--brass); box-shadow: inset 0 0 0 1px var(--brass); }
+.pal .strip { display: flex; height: 26px; border-radius: 3px; overflow: hidden; box-shadow: inset 0 0 0 1px rgb(0 0 0 / .15); }
+.pal .strip i { flex: 1; background: var(--c); }
+.pal .meta { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 2px 6px; min-width: 0; }
+.pal .badge { font-size: .72rem; }
+.pal { min-width: 0; }
+#palDetail .illus i { flex: 1; }
+.palpaste { display: flex; gap: 8px; }
+.palpaste input { flex: 1; min-width: 0; }
 .tip-v { font-size: .9rem; padding: 10px 12px; border-radius: var(--r); border: 1px solid var(--warn); }
 </style>
 
@@ -357,6 +376,25 @@ footer { font-size: .85rem; color: var(--muted); max-width: 75ch; }
     <div class="seg" id="schMode" role="group" aria-label="Rodzaj schematu" data-i-aria="schMode">
       <button data-k="harm" aria-pressed="true" data-i="mode.harm">Harmonie z koła barw</button>
       <button data-k="chap" aria-pressed="false" data-i="mode.chap">Barwy chapterów</button>
+      <button data-k="insp" aria-pressed="false" data-i="mode.insp">Inspiracje</button>
+    </div>
+    <div class="chapcols" id="sch-insp" hidden>
+      <div class="panel">
+        <h2 data-i="insp.h">Palety designerów</h2>
+        <div class="chapfilters">
+          <form class="palpaste" id="palPaste">
+            <input type="text" id="palQ" placeholder="Wklej kody, np. #264653 #2a9d8f #e9c46a" aria-label="Wklej kody kolorów z palety" data-i-ph="palQ.ph" data-i-aria="palQ" autocomplete="off" spellcheck="false">
+            <button class="btn" type="submit" data-i="palGo">Pokaż</button>
+          </form>
+          <div class="seg" id="palSort" role="group" aria-label="Kolejność palet" data-i-aria="palSort">
+            <button data-k="rank" aria-pressed="true" data-i="ps.rank">Najwyżej oceniane</button>
+            <button data-k="easy" aria-pressed="false" data-i="ps.easy">Najłatwiejsze z Twoich farb</button>
+          </div>
+        </div>
+        <div class="chaplist"><ul class="pals" id="palList"></ul></div>
+        <p class="small muted" id="palNote"></p>
+      </div>
+      <div class="panel" id="palDetail"></div>
     </div>
     <div class="chapcols" id="sch-chap" hidden>
       <div class="panel">
@@ -378,7 +416,7 @@ footer { font-size: .85rem; color: var(--muted); max-width: 75ch; }
     <div id="sch-harm" style="display:grid;gap:20px">
     <div class="panel">
       <h2 data-i="sch.h">Zestaw kolorów do modelu</h2>
-      <div class="picker">
+      <div class="picker" id="basePick">
         <label for="baseSel" class="small" data-i="sch.base">Kolor główny</label>
         <select id="baseSel"></select>
       </div>
@@ -401,6 +439,13 @@ footer { font-size: .85rem; color: var(--muted); max-width: 75ch; }
         </div>
         <p class="lesson" data-i="lesson.sph"><b>Porównaj kule.</b> Czerń i biel tylko przyciemniają i rozbielają, więc kolor szarzeje. Cień przełamany chłodną barwą i światło ocieplone kością dają więcej życia. Tak malują ludzie, którzy wygrywają konkursy.</p>
       </div>
+    </div>
+    <div class="panel" id="zornPanel" hidden>
+      <h3 data-i="zorn.h">Paleta Zorna z Twoich farb</h3>
+      <div class="zpig" id="zornPig"></div>
+      <h3 data-i="zorn.gh">Co z nich wymieszasz</h3>
+      <div class="zgrid" id="zornGrid"></div>
+      <p class="lesson" data-i="zorn.lesson"><b>Skąd ta nazwa.</b> Szwedzki malarz Anders Zorn (1860–1920) malował portrety tylko czterema pigmentami: żółtą ochrą, cynobrem, czernią kostną i bielą. Nie ma tu niebieskiego. Czerń z bielą daje chłodną szarość, która obok ciepłej ochry i czerwieni wygląda jak błękit, a czerń z ochrą daje oliwkową zieleń. Mało farb oznacza, że wszystko do siebie pasuje, dlatego paleta świetnie sprawdza się przy skórze, płótnie, skórzanych pasach i brudnej, wojennej zbroi.</p>
     </div>
     </div>
   </section>
@@ -491,7 +536,9 @@ const EN_UI = {
   'buy.h': 'Is this paint worth buying?',
   'buy.p': 'Type the name of a catalog paint or a hex code. You will see whether you already own something similar and whether you can mix the color yourself.',
   'q.ph': 'e.g. Rhinox Hide or #4a3020', 'q': 'Search for a paint',
-  'schMode': 'Kind of scheme', 'mode.harm': 'Harmonies from the color wheel', 'mode.chap': 'Chapter colors',
+  'schMode': 'Kind of scheme', 'mode.harm': 'Harmonies from the color wheel', 'mode.chap': 'Chapter colors', 'mode.insp': 'Inspiration',
+  'insp.h': 'Designer palettes', 'palQ.ph': 'Paste codes, e.g. #264653 #2a9d8f #e9c46a', 'palQ': 'Paste color codes from a palette', 'palGo': 'Show',
+  'palSort': 'Palette order', 'ps.rank': 'Top rated', 'ps.easy': 'Easiest with your paints',
   'chap.h': 'Space Marine chapters', 'chapQ.ph': 'Search, e.g. Crimson Fists', 'chapQ': 'Search for a chapter',
   'chapGroup': 'Group chapters', 'cg.line': 'Gene-seed line', 'cg.color': 'Armor color', 'chapStatus': 'Chapter status',
   'sch.h': 'A color set for your model','sch.base': 'Main color', 'harm': 'Harmony',
@@ -500,6 +547,8 @@ const EN_UI = {
   'sh.h': 'Shadows and highlights of the main color',
   'sph1': 'Sphere shaded with black and white', 'sph2': 'Sphere with a cool shadow and warm light',
   'sph1.b': 'Black and white.', 'sph2.b': 'Cool shadow, warm light.',
+  'zorn.h': 'The Zorn palette from your paints', 'zorn.gh': 'What you can mix from them',
+  'zorn.lesson': '<b>Where the name comes from.</b> The Swedish painter Anders Zorn (1860–1920) painted portraits with only four pigments: yellow ochre, vermilion, ivory black and white. There is no blue. Black with white gives a cool grey that reads as blue next to the warm ochre and red, and black with ochre gives an olive green. Few paints mean everything matches, so the palette works well for skin, cloth, leather straps and dirty, battle-worn armor.',
   'lesson.sph': '<b>Compare the spheres.</b> Black and white only darken and lighten, so the color turns grey. A shadow broken with a cool hue and a highlight warmed with bone bring it to life. That is how competition painters work.',
   'val.h': 'Value scale', 'valOnly': 'Show values only (no color)', 'vscale': 'Your paints from darkest to lightest',
   'cov.h': 'Color wheel coverage', 'cov.p': 'Opaque paints by hue. Greys, black, white, metallics and washes are in the list below.',
@@ -1124,7 +1173,33 @@ const HARM = {
   compl: { name: T('Dopełniający', 'Complementary'), off: [0, 0, 180], text: T('Kolor główny i jego przeciwieństwo jako akcent. Najmocniejszy kontrast barwny: akcent dosłownie świeci na tle koloru głównego.', 'The main color with its opposite as the accent. The strongest color contrast: the accent literally glows against the main color.') },
   split: { name: T('Rozszczepione dopełnienie', 'Split complementary'), off: [0, 150, 210], text: T('Zamiast dokładnego przeciwieństwa bierzesz jego dwóch sąsiadów. Kontrast nadal jest wyraźny, ale łatwiej go opanować niż czyste dopełnienie.', 'Instead of the exact opposite, you take its two neighbors. The contrast is still clear, but easier to control than a pure complement.') },
   triad: { name: T('Triada', 'Triadic'), off: [0, 120, 240], text: T('Trzy kolory w równych odstępach. Dużo energii i barw, dlatego trzymaj się ściśle 60/30/10, inaczej zrobi się pstrokato.', 'Three colors spaced evenly around the wheel. Lots of energy and color, so stick strictly to 60/30/10 or it gets garish.') },
+  zorn: { name: T('Paleta Zorna', 'Zorn palette'), off: [0, 0, 0], text: T('Cały model z czterech farb: ochry, czerwieni, czerni i bieli. Nie wybierasz koloru głównego, bo zestaw jest stały. Ciepłe, ziemiste barwy, a czerń z bielą udaje błękit.', 'The whole model from four paints: ochre, red, black and white. There is no main color to pick, because the set is fixed. Warm, earthy colors, and black with white passes for blue.') },
 };
+// Zorn's pigments as targets: yellow ochre, cadmium red light (the usual stand-in for vermilion), ivory black, white.
+const ZORN_OCHRE = lin2lab(hexLin('#c4913f')), ZORN_RED = lin2lab(hexLin('#d63a2a'));
+function zornSet() {
+  const op = mixPool(false), pick = lab => nearest(lab, op, 1)[0];
+  const black = op.reduce((a, b) => a.lab[0] < b.lab[0] ? a : b), white = op.reduce((a, b) => a.lab[0] > b.lab[0] ? a : b);
+  const [o, od] = pick(ZORN_OCHRE), [r, rd] = pick(ZORN_RED);
+  // Catalog blacks are #000000, which makes the mixer treat black as infinitely strong. Real ivory black reflects a
+  // few percent of light, so the Zorn mixes floor it there; otherwise every black + white mix stays near black.
+  const k = Object.assign({}, black, { ks: ksOf(black.lin.map(v => Math.max(v, 0.03))) });
+  return { o, od, r, rd, k, w: white };
+}
+const zmix = parts => { const lin = mixKs(parts.map(([p, w]) => [p.ks, w])); return { parts, lin, lab: lin2lab(lin), d: 0 }; };
+function renderZorn(z) {
+  const pig = [[T('Żółta ochra', 'Yellow ochre'), ZORN_OCHRE, z.o, z.od], [T('Cynober / czerwień kadmowa', 'Vermilion / cadmium red'), ZORN_RED, z.r, z.rd],
+    [T('Czerń kostna', 'Ivory black'), null, z.k, 0], [T('Biel', 'White'), null, z.w, 0]];
+  $('zornPig').innerHTML = pig.map(([n, t, p, d]) => `<div><span class="small muted">${n}</span><span class="pair"><i style="--c:${t ? linHex(lab2lin(t)) : p.hex}"></i><i style="--c:${p.hex}"></i></span><span class="parts small">${partsHtml([[p, 1]])}</span>${d >= 9 ? `<span class="small" style="color:var(--bad)">${T('Daleko od pigmentu Zorna, warto dokupić.', 'Far from Zorn’s pigment, worth buying.')}</span>` : ''}</div>`).join('');
+  const rows = [[T('ochra', 'ochre'), [[z.o, 1]]], [T('czerwień', 'red'), [[z.r, 1]]], [T('ochra + czerwień', 'ochre + red'), [[z.o, 1], [z.r, 1]]],
+    [T('ochra + czerń (zieleń)', 'ochre + black (green)'), [[z.o, 2], [z.k, 1]]], [T('czerwień + czerń (bordo)', 'red + black (maroon)'), [[z.r, 2], [z.k, 1]]], [T('czerń (błękit)', 'black (blue)'), [[z.k, 1]]]];
+  const whites = [0, 1, 2, 4, 8];
+  const head = '<span></span>' + whites.map(w => `<span class="small muted">${w ? `+${w} ${T('bieli', 'white')}` : T('czysto', 'pure')}</span>`).join('');
+  $('zornGrid').innerHTML = head + rows.map(([n, parts]) => `<span class="small">${n}</span>` + whites.map(w => {
+    const ps = w ? parts.concat([[z.w, w]]) : parts, c = ps.length > 1 ? linHex(mixKs(ps.map(([p, x]) => [p.ks, x]))) : parts[0][0].hex;
+    return `<i style="--c:${c}" title="${esc(ps.map(([p, x]) => `${x} ${p.name}`).join(' + '))}"></i>`;
+  }).join('')).join('');
+}
 let harm = 'compl';
 $('harm').innerHTML = Object.entries(HARM).map(([k, h]) => `<button data-k="${k}" aria-pressed="${k === harm}">${h.name}</button>`).join('');
 $('harm').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; harm = b.dataset.k; $('harm').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); renderScheme(); });
@@ -1138,6 +1213,7 @@ $('baseSel').addEventListener('change', renderScheme);
 
 function slotTargets(base) {
   const [bl, bc, bh] = base.lch, h = HARM[harm];
+  if (harm === 'zorn') return base.zorn.map(r => r.lab);
   const mk = (l, c, hh) => { hh = (hh + 360) % 360; l = Math.min(0.95, Math.max(0.12, l)); return lch2lab(l, clampToGamut(l, c, hh), hh); };
   if (harm === 'mono') return [base.lab, mk(bl - 0.2, bc * 0.8, bh), mk(bl + 0.25, bc * 0.6, bh)];
   if (harm === 'compl') return [base.lab, mk(bl + 0.08, bc * 0.3, bh), mk(0.62, Math.max(bc, 0.13) * 1.1, bh + 180)];
@@ -1147,28 +1223,38 @@ function renderScheme() {
   const pool = mixPool(false);
   let base;
   const sel = $('baseSel').value;
-  if (sel === '__target') { const r = recipes(target.lab, pool, 1)[0]; base = { name: T('kolor z koła', 'wheel color'), lab: r.lab, lin: r.lin, ks: ksOf(r.lin), hex: linHex(r.lin), lch: lab2lch(r.lab) }; }
+  const isZorn = harm === 'zorn';
+  $('basePick').hidden = isZorn; $('zornPanel').hidden = !isZorn;
+  if (isZorn) {
+    // Main: ochre lifted with white (skin, cloth, bone), secondary: black and white (the "blue"), accent: the red.
+    const z = zornSet(), zp = [zmix([[z.o, 3], [z.w, 1]]), zmix([[z.k, 1], [z.w, 6]]), { parts: [[z.r, 1]], lin: z.r.lin, lab: z.r.lab, d: 0 }];
+    const named = (r, name) => Object.assign(r, { name, ks: ksOf(r.lin), hex: linHex(r.lin) });
+    base = { name: z.o.name, lab: z.o.lab, lin: z.o.lin, ks: z.o.ks, hex: z.o.hex, lch: z.o.lch, zorn: zp,
+      ladders: { black: z.k, white: z.w, cool: named(zmix([[z.k, 1], [z.w, 2]]), `${z.k.name} + ${z.w.name}`), warm: named(zmix([[z.o, 1], [z.w, 2]]), `${z.o.name} + ${z.w.name}`) } };
+    renderZorn(z);
+  }
+  else if (sel === '__target') { const r = recipes(target.lab, pool, 1)[0]; base = { name: T('kolor z koła', 'wheel color'), lab: r.lab, lin: r.lin, ks: ksOf(r.lin), hex: linHex(r.lin), lch: lab2lch(r.lab) }; }
   else base = mine.find(p => p.id === sel);
   $('harmText').innerHTML = `<b>${HARM[harm].name}.</b> ${HARM[harm].text}`;
   const roles = EN ? ['Main, 60%', 'Secondary, 30%', 'Accent, 10%'] : ['Główny, 60%', 'Uzupełniający, 30%', 'Akcent, 10%'];
   const tg = slotTargets(base);
-  const picks = tg.map((t, i) => i === 0 && base.id ? { parts: [[base, 1]], lin: base.lin, lab: base.lab, d: 0 } : recipes(t, pool, 1)[0]);
+  const picks = harm === 'zorn' ? base.zorn : tg.map((t, i) => i === 0 && base.id ? { parts: [[base, 1]], lin: base.lin, lab: base.lab, d: 0 } : recipes(t, pool, 1)[0]);
   $('slots').innerHTML = picks.map((r, i) => `<div class="slot"><span class="small muted">${roles[i]}</span><span class="pair"><i style="--c:${linHex(lab2lin(tg[i]))}"></i><i style="--c:${linHex(r.lin)}"></i></span><span class="parts small">${partsHtml(r.parts)}</span>${i && r.d >= 9 ? `<span class="small" style="color:var(--bad)">${T('Nie masz farby w tym kierunku, to dobry kandydat na zakup.', 'You have no paint in this direction. A good candidate to buy.')}</span>` : ''}</div>`).join('');
   const cols = picks.map(r => linHex(r.lin));
   $('ratio').innerHTML = `<i style="--c:${cols[0]};flex:6"></i><i style="--c:${cols[1]};flex:3"></i><i style="--c:${cols[2]};flex:1"></i>`;
   $('shield').innerHTML = `<path d="M100 6 L190 30 L190 110 C190 170 145 205 100 224 C55 205 10 170 10 110 L10 30 Z" fill="${cols[1]}" stroke="rgb(0 0 0 / .35)" stroke-width="2"/>
     <path d="M100 22 L176 42 L176 110 C176 160 138 192 100 208 C62 192 24 160 24 110 L24 42 Z" fill="${cols[0]}"/>
     <path d="M100 70 L132 100 L100 160 L68 100 Z" fill="${cols[2]}" stroke="rgb(0 0 0 / .3)" stroke-width="1.5"/>`;
-  renderLadders(base);
+  renderLadders(base, base.ladders);
 }
-function renderLadders(base) {
+function renderLadders(base, ov = {}) { // ov: optional black / white / cool / warm (the Zorn palette passes its own)
   const op = mine.filter(opaque);
-  const black = op.reduce((a, b) => a.lab[0] < b.lab[0] ? a : b);
-  const white = op.reduce((a, b) => a.lab[0] > b.lab[0] ? a : b);
+  const black = ov.black || op.reduce((a, b) => a.lab[0] < b.lab[0] ? a : b);
+  const white = ov.white || op.reduce((a, b) => a.lab[0] > b.lab[0] ? a : b);
   const cools = op.filter(p => p.lch[2] >= 215 && p.lch[2] < 335 && p.lch[1] > 0.05 && p.lab[0] < 0.55);
-  const cool = cools.length ? cools.reduce((a, b) => a.lab[0] < b.lab[0] ? a : b) : black;
+  const cool = ov.cool || (cools.length ? cools.reduce((a, b) => a.lab[0] < b.lab[0] ? a : b) : black);
   const warms = op.filter(p => p.lch[2] >= 55 && p.lch[2] < 112 && p.lch[1] > 0.02 && p.lch[1] < 0.12 && p.lab[0] > 0.7);
-  const warm = warms.length ? warms.reduce((a, b) => a.lab[0] > b.lab[0] ? a : b) : white;
+  const warm = ov.warm || (warms.length ? warms.reduce((a, b) => a.lab[0] > b.lab[0] ? a : b) : white);
   const m = (a, wa, b, wb) => linHex(mixKs([[a.ks, wa], [b.ks, wb]]));
   const m3 = (a, wa, b, wb, c, wc) => linHex(mixKs([[a.ks, wa], [b.ks, wb], [c.ks, wc]]));
   const l1 = [m(base, 1, black, 1), m(base, 3, black, 1), base.hex, m(base, 3, white, 1), m(base, 1, white, 1), m(base, 1, white, 3)];
@@ -1176,7 +1262,7 @@ function renderLadders(base) {
   $('lad1').innerHTML = l1.map(c => `<i style="--c:${c}"></i>`).join('');
   $('lad2').innerHTML = l2.map(c => `<i style="--c:${c}"></i>`).join('');
   $('lad1t').textContent = `${T('Cień', 'Shadow')}: ${black.name}. ${T('Światło', 'Light')}: ${white.name}.`;
-  $('lad2t').textContent = `${T('Cień', 'Shadow')}: ${cool.name}${cool !== black ? T(' z odrobiną ', ' with a touch of ') + black.name : ''}. ${T('Światło', 'Light')}: ${warm.name}, ${T('blask', 'highlight')}: ${white.name}.`;
+  $('lad2t').textContent = `${T('Cień', 'Shadow')}: ${cool.name}${cool !== black && !ov.cool ? T(' z odrobiną ', ' with a touch of ') + black.name : ''}. ${T('Światło', 'Light')}: ${warm.name}, ${T('blask', 'highlight')}: ${white.name}.`;
   sphere($('sph1'), l1); sphere($('sph2'), l2);
 }
 function sphere(cv, ladder) {
@@ -1235,7 +1321,7 @@ const chapPauldron = (ch, m) => pauldron(ch.armor.hex, (ch.second || ch.armor).h
 let chapGroup = 'line', chapStatus = 'all', chapSel = null, schMode = 'harm';
 try {
   const g = localStorage.getItem('pb-chapGroup'); if (['line', 'color', 'az'].includes(g)) chapGroup = g;
-  if (localStorage.getItem('pb-schMode') === 'chap') schMode = 'chap';
+  const sm = localStorage.getItem('pb-schMode'); if (sm === 'chap' || sm === 'insp') schMode = sm;
   chapSel = chapters.find(c => c.name === localStorage.getItem('pb-chap')) || null;
 } catch {}
 if (!chapSel) chapSel = chapters.find(c => c.name === 'Ultramarines') || chapters[0] || null;
@@ -1339,12 +1425,16 @@ function renderChapters() {
     + (srcUrl ? ` ${T('Źródło', 'Source')}: <a href="${esc(srcUrl)}" target="_blank" rel="noopener">${esc(src.name.split(':')[0])}</a>, ${src.license_url ? `<a href="${esc(src.license_url)}" target="_blank" rel="noopener">${esc(src.license)}</a>` : esc(src.license || '')}.` : '');
   renderChapList(); renderChapDetail();
 }
-if (!chapters.length) { $('schMode').hidden = true; schMode = 'harm'; } // without chapters.json there is only one kind of scheme
+// without chapters.json / palettes.json those kinds of scheme are left out
+if (!chapters.length) { $('schMode').querySelector('[data-k=chap]').remove(); if (schMode === 'chap') schMode = 'harm'; }
+if (!(D.palettes || []).length) { $('schMode').querySelector('[data-k=insp]').remove(); if (schMode === 'insp') schMode = 'harm'; }
+if ($('schMode').children.length < 2) $('schMode').hidden = true;
 function applySchMode() {
   $('sch-harm').style.display = schMode === 'harm' ? 'grid' : 'none';
   $('sch-chap').hidden = schMode !== 'chap';
+  $('sch-insp').hidden = schMode !== 'insp';
   $('schMode').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.k === schMode));
-  if (schMode === 'chap') renderChapters(); else renderScheme();
+  if (schMode === 'chap') renderChapters(); else if (schMode === 'insp') renderInsp(); else renderScheme();
 }
 $('schMode').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
@@ -1371,6 +1461,91 @@ $('chapDetail').addEventListener('click', e => {
     applySchMode(); $('v-schematy').scrollIntoView({ block: 'start', behavior: reduceMotion.matches ? 'auto' : 'smooth' });
   }
   if (e.target.closest('#chapWheel')) { setTarget(chapSel.armor.lab); location.hash = '#kolo'; }
+});
+
+/* ---------- INSPIRATION (Schemes, third mode) ----------
+   D.palettes: popular designer palettes (hex lists, ordered by rank) from palettes.json. Each one is turned into a
+   60/30/10 set and every color is matched to the paints you own; the user can also paste their own codes. */
+const palettes = (D.palettes || []).map((hs, i) => ({ rank: i + 1, cols: hs.map(h => { const lin = hexLin(h), lab = lin2lab(lin); return { hex: h, lab, lch: lab2lch(lab) }; }) }));
+let palSel = palettes[0] || null, palSort = 'rank', palEase = null, palEaseFor = null;
+try { const ps = localStorage.getItem('pb-palSort'); if (ps === 'easy') palSort = ps; } catch {}
+$('palSort').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.k === palSort));
+// How easy a palette is with your paints: the mean distance of its colors to the closest single paint or 1:1 / 2:1 / 1:2
+// mix. A cheap stand-in for the full recipe search, which would be too slow for every palette.
+function palEaseScores() {
+  const pool = mixPool(false), labs = pool.map(p => p.lab);
+  for (let i = 0; i < pool.length; i++) for (let j = i + 1; j < pool.length; j++)
+    for (const [a, b] of [[1, 1], [2, 1], [1, 2]]) labs.push(lin2lab(mixKs([[pool[i].ks, a], [pool[j].ks, b]])));
+  const best = lab => labs.reduce((m, x) => Math.min(m, dE(lab, x)), Infinity);
+  return new Map(palettes.map(p => [p, p.cols.reduce((s, c) => s + best(c.lab), 0) / p.cols.length]));
+}
+// Roles: the most saturated color is the accent, the remaining color nearest mid value is the main (armor reads
+// best there), the secondary is the one that differs most from the main in value.
+function palRoles(cols) {
+  if (cols.length < 3) return cols.slice();
+  const rest = cols.slice(), take = c => rest.splice(rest.indexOf(c), 1)[0];
+  const accent = take(rest.reduce((a, b) => b.lch[1] > a.lch[1] ? b : a));
+  const main = take(rest.reduce((a, b) => Math.abs(b.lab[0] - 0.55) < Math.abs(a.lab[0] - 0.55) ? b : a));
+  const second = take(rest.reduce((a, b) => Math.abs(b.lab[0] - main.lab[0]) > Math.abs(a.lab[0] - main.lab[0]) ? b : a));
+  return [main, second, accent, ...rest];
+}
+const easeBadge = d => { const [q, cls] = quality(d); return `<span class="badge ${cls}" title="ΔE ${d.toFixed(1)}">${q}</span>`; };
+function renderPalList() {
+  if (palEaseFor !== mine) { palEase = palEaseScores(); palEaseFor = mine; } // recomputed when the collection changes
+  const list = palettes.slice();
+  if (palSort === 'easy') list.sort((a, b) => palEase.get(a) - palEase.get(b));
+  $('palList').innerHTML = list.map(p => `<li><button class="pal" data-r="${p.rank}" aria-pressed="${p === palSel}" aria-label="${T('Paleta', 'Palette')} ${p.rank}"><span class="strip">${p.cols.map(c => `<i style="--c:${c.hex}"></i>`).join('')}</span><span class="meta"><span class="muted">#${p.rank}</span>${easeBadge(palEase.get(p))}</span></button></li>`).join('');
+}
+function renderPalDetail() {
+  const box = $('palDetail'), p = palSel;
+  if (!p) { box.innerHTML = `<p class="muted">${T('Wybierz paletę z listy albo wklej własne kody.', 'Pick a palette from the list or paste your own codes.')}</p>`; return; }
+  const roles = palRoles(p.cols), names = [[T('Główny', 'Main'), '60%'], [T('Uzupełniający', 'Secondary'), '30%'], [T('Akcent', 'Accent'), '10%']];
+  const [a, b, c] = [roles[0], roles[1] || roles[0], roles[2] || roles[1] || roles[0]];
+  let tip = '';
+  if (roles[1] && Math.abs(a.lab[0] - b.lab[0]) < 0.1)
+    tip = `<p class="tip-v">${T('<b>Główny i uzupełniający mają prawie tę samą wartość.</b> Na figurce z daleka się zleją. Rozjaśnij jeden z nich.', '<b>The main and secondary colors have almost the same value.</b> On a model they will merge from a distance. Lighten one of them.')}</p>`;
+  box.innerHTML = `
+    <div class="chaphead">${pauldron(a.hex, b.hex, c.hex)}
+      <div style="display:grid;gap:6px;min-width:0"><h2>${p.rank ? `${T('Paleta', 'Palette')} #${p.rank}` : T('Twoja paleta', 'Your palette')}</h2>
+        <div class="illus">${p.cols.map(x => `<i style="--c:${x.hex}"></i>`).join('')}</div>
+        <p class="small muted">${p.cols.map(x => x.hex).join(' ')}</p></div></div>
+    <div class="ratio" aria-hidden="true"><i style="--c:${a.hex};flex:6"></i><i style="--c:${b.hex};flex:3"></i><i style="--c:${c.hex};flex:1"></i></div>
+    <div style="display:grid;gap:2px"><h3>${T('Na figurce: 60 / 30 / 10', 'On the model: 60 / 30 / 10')}</h3>
+      ${roles.slice(0, 3).map((x, i) => crow(x.hex, names[i][0], `${names[i][1]} · ${describe(x.lab).text}`, '', matchHtml(x.lab, 'opaque', true))).join('')}</div>
+    ${tip}
+    ${roles.length > 3 ? `<div style="display:grid;gap:2px"><h3>${T('Pozostałe kolory palety', 'The rest of the palette')}</h3>
+      ${roles.slice(3).map(x => crow(x.hex, x.hex, describe(x.lab).text, T('Na detale, podstawkę albo drugi akcent.', 'For details, the base or a second accent.'), matchHtml(x.lab, 'opaque'))).join('')}</div>` : ''}
+    <p class="small muted">${T('Role dobrane automatycznie: najbardziej nasycony kolor to akcent, kolor o średniej wartości to pancerz. Palety projektowano na ekran, więc część barw będzie jaśniejsza i bardziej nasycona niż farba.', 'Roles are chosen automatically: the most saturated color is the accent, the mid-value color is the armor. These palettes were designed for screens, so some colors are lighter and more saturated than paint.')}</p>`;
+}
+function renderInsp() {
+  const src = D.palettesSource, u = src && src.urls || [];
+  $('palNote').innerHTML = T(`${palettes.length} najwyżej ocenianych palet z COLOURlovers, popularnej strony dla designerów. Plakietka mówi, jak blisko trafisz farbami, które masz.`, `The ${palettes.length} top-rated palettes from COLOURlovers, a popular site for designers. The badge says how close you get with the paints you own.`)
+    + (u.length ? ` ${T('Źródło', 'Source')}: <a href="${esc(u[1] || u[0])}" target="_blank" rel="noopener">COLOURlovers</a>, ${T('przez', 'via')} <a href="${esc(u[0])}" target="_blank" rel="noopener">nice-color-palettes</a> (${esc(src.license || '')}).` : '');
+  renderPalList(); renderPalDetail();
+}
+$('palSort').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return; palSort = b.dataset.k;
+  try { localStorage.setItem('pb-palSort', palSort); } catch {}
+  $('palSort').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); renderPalList();
+});
+$('palList').addEventListener('click', e => {
+  const b = e.target.closest('.pal'); if (!b) return;
+  palSel = palettes[b.dataset.r - 1];
+  $('palList').querySelectorAll('.pal').forEach(x => x.setAttribute('aria-pressed', x === b));
+  renderPalDetail();
+  if (matchMedia('(max-width: 860px)').matches) $('palDetail').scrollIntoView({ block: 'start', behavior: reduceMotion.matches ? 'auto' : 'smooth' });
+});
+$('palPaste').addEventListener('submit', e => {
+  e.preventDefault();
+  const hs = ($('palQ').value.match(/#?[0-9a-f]{6}\b/gi) || []).slice(0, 8).map(h => '#' + h.replace('#', '').toLowerCase());
+  if (!hs.length) { $('palDetail').innerHTML = `<p class="muted">${T('Nie znalazłem kodów kolorów. Wpisz je w formacie #264653, oddzielone spacją.', 'No color codes found. Type them as #264653, separated by spaces.')}</p>`; return; }
+  palSel = { rank: 0, cols: hs.map(h => { const lin = hexLin(h), lab = lin2lab(lin); return { hex: h, lab, lch: lab2lch(lab) }; }) };
+  $('palList').querySelectorAll('.pal').forEach(x => x.setAttribute('aria-pressed', 'false'));
+  renderPalDetail();
+});
+$('palDetail').addEventListener('click', e => {
+  const buy = e.target.closest('[data-buy]');
+  if (buy) { const p = allSearch.find(x => x.id === buy.dataset.buy); if (p) { judge(p); location.hash = '#zakupy'; } }
 });
 
 /* ---------- COLLECTION ---------- */

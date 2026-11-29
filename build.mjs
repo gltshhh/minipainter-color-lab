@@ -97,7 +97,15 @@ const chaptersFile = existsSync(chaptersPath) ? JSON.parse(readFileSync(chapters
 const chapters = chaptersFile.chapters || [];
 const chaptersSource = chaptersFile.source || null; // shown in the app as attribution (CC BY-SA)
 
-const data = { generated: new Date().toISOString().slice(0, 10), brands, owned, extras, catalog, chapters, chaptersSource };
+// palettes.json: popular designer palettes for the "Inspiration" view in Schemes (shipped with the repo, MIT,
+// the top COLOURlovers palettes from the nice-color-palettes package, ordered by rank).
+//   { "source": {...}, "palettes": [["#69d2e7", "#a7dbd8", "#e0e4cc", "#f38630", "#fa6900"], ...] }
+const palettesPath = resolve(arg('palettes') || join(here, 'palettes.json'));
+const palettesFile = existsSync(palettesPath) ? JSON.parse(readFileSync(palettesPath, 'utf8')) : {};
+const palettes = (palettesFile.palettes || []).filter(p => Array.isArray(p) && p.every(h => /^#[0-9a-f]{6}$/i.test(h)));
+const palettesSource = palettesFile.source || null;
+
+const data = { generated: new Date().toISOString().slice(0, 10), brands, owned, extras, catalog, chapters, chaptersSource, palettes, palettesSource };
 writeFileSync(join(here, 'data.js'), 'window.PALETA = ' + JSON.stringify(data) + ';\n');
 
 // index.html = app.html wrapped in a full document, so it opens straight from disk.
@@ -108,5 +116,6 @@ writeFileSync(join(here, 'index.html'),
 
 console.log(`Catalog: ${catalog.length} paints (${catalogDir}), ${overridden} colours corrected from overrides.json`);
 console.log(`Chapters: ${chapters.length} from ${chaptersPath}`);
+console.log(`Palettes: ${palettes.length} from ${palettesPath}`);
 console.log(`Owned: ${owned.length} from ${inventoryPath}, extra owned: ${extras.length}, extra in catalog: ${extraCatalog}`);
 console.log(`Open ${join(here, 'index.html')} in your browser.`);
