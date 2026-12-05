@@ -243,6 +243,16 @@ footer { font-size: .85rem; color: var(--muted); max-width: 75ch; }
 .shop .note { grid-area: note; }
 .prow .note { grid-column: 2 / -1; margin-top: -4px; }
 .shopgroups { display: grid; gap: 16px; }
+/* collection, "All paints": groups stacked, paints in columns, the empty note toggle at the end of the row */
+input.colq { width: 100%; max-width: 420px; }
+.linkbtn.nm { text-decoration: none; }
+.linkbtn.nm:hover, .linkbtn.nm:focus-visible { text-decoration: underline; text-decoration-color: var(--brass); }
+.allgroups { display: grid; gap: 18px; }
+.allgroups h3::first-letter { text-transform: uppercase; }
+.plist.multi { grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); column-gap: 28px; }
+.plist.multi .prow:last-child { border-bottom: 1px solid var(--line); }
+.plist.multi .nm { font-weight: 700; text-align: left; }
+.plist.multi .note:not(:has(.prev)):not([open]) { grid-column: 3; grid-row: 1; margin: 0; }
 .shopgroups h3 { font-size: 1rem; margin-bottom: 6px; text-transform: capitalize; display: flex; gap: 8px; align-items: baseline; }
 .shop .alts { grid-area: alts; min-width: 0; font-size: .82rem; color: var(--muted); }
 @media (max-width: 620px) {
@@ -492,11 +502,13 @@ footer { font-size: .85rem; color: var(--muted); max-width: 75ch; }
       <div style="display:flex;flex-wrap:wrap;gap:8px 20px;justify-content:space-between;align-items:center">
         <h2 data-i="all.h">Wszystkie farby</h2>
         <div class="seg" id="groupBy" role="group" aria-label="Grupuj farby" data-i-aria="groupBy">
-          <button data-k="type" aria-pressed="true" data-i="byType">Według rodzaju</button>
-          <button data-k="brand" aria-pressed="false" data-i="byBrand">Według marki</button>
+          <button data-k="role" aria-pressed="true" data-i="byRole">Typ farby</button>
+          <button data-k="hue" aria-pressed="false" data-i="byHue">Kolor</button>
+          <button data-k="brand" aria-pressed="false" data-i="byBrand">Marka</button>
         </div>
       </div>
-      <div class="cols" id="groups"></div>
+      <input type="text" id="colQ" class="colq" placeholder="Szukaj w kolekcji, np. Rhinox albo Citadel" aria-label="Szukaj w kolekcji" data-i-ph="colQ.ph" data-i-aria="colQ" autocomplete="off" spellcheck="false">
+      <div class="allgroups" id="groups"></div>
     </div>
   </section>
 
@@ -575,7 +587,7 @@ const EN_UI = {
   'lesson.sph': '<b>Compare the spheres.</b> Black and white only darken and lighten, so the color turns grey. A shadow broken with a cool hue and a highlight warmed with bone bring it to life. That is how competition painters work.',
   'val.h': 'Value scale', 'valOnly': 'Show values only (no color)', 'vscale': 'Your paints from darkest to lightest',
   'cov.h': 'Color wheel coverage', 'cov.p': 'Opaque paints by hue. Greys, black, white, metallics and washes are in the list below.',
-  'all.h': 'All paints', 'groupBy': 'Group paints', 'byType': 'By type', 'byBrand': 'By brand',
+  'all.h': 'All paints', 'groupBy': 'Group paints', 'byRole': 'Paint type', 'byHue': 'Color', 'byBrand': 'Brand', 'colQ.ph': 'Search the collection, e.g. Rhinox or Citadel', 'colQ': 'Search the collection',
   'shop.h': 'Shopping list', 'clearBought': 'Remove bought paints',
   'shopNote': 'Add paints to the list from the “Before you buy” tab. Each item shows a verdict based on your current collection (it changes as you buy paints) and substitutes from other brands, in case the store does not have that exact paint.',
   'card1': '<h3>The three properties of color</h3><p><b>Hue</b> is the kind of color (red, green). <b>Value</b> is how light or dark it is. <b>Saturation</b> is intensity: the closer to the center of the wheel, the greyer the color. The wheel shows hue and saturation, and the slider below it changes value.</p><p><a href="#kolo">Play with the wheel</a></p>',
@@ -1129,6 +1141,13 @@ function initNotes(db) {
   renderNotes();
 }
 
+// Opens a paint in "Before you buy": verdict, equivalents from other brands, mixes.
+function openInBuy(id) {
+  const p = allSearch.find(x => x.id === id) || mine.find(x => x.id === id); if (!p) return;
+  $('q').value = p.name; $('hits').innerHTML = '';
+  judge(p); location.hash = '#zakupy'; route();
+  if (matchMedia('(max-width: 860px)').matches) $('buyResult').scrollIntoView({ block: 'start', behavior: 'auto' }); else scrollTo(0, 0);
+}
 function toggleShop(p) {
   if (!p || !shopStore) return;
   const k = docId(p.id);
@@ -1194,14 +1213,7 @@ function renderShop() {
 $('shopList').addEventListener('click', e => {
   const b = e.target.closest('button[data-act]'); if (!b || !shopStore) return;
   const it = shopItems.get(b.dataset.k); if (!it) return;
-  if (b.dataset.act === 'open') {
-    // Opens the paint in "Before you buy": verdict, equivalents from other brands, mixes.
-    const p = allSearch.find(x => x.id === it.id); if (!p) return;
-    $('q').value = p.name; $('hits').innerHTML = '';
-    judge(p); location.hash = '#zakupy'; route();
-    if (matchMedia('(max-width: 860px)').matches) $('buyResult').scrollIntoView({ block: 'start', behavior: 'auto' }); else scrollTo(0, 0);
-    return;
-  }
+  if (b.dataset.act === 'open') { openInBuy(it.id); return; }
   if (b.dataset.act === 'remove') shopStore.remove(b.dataset.k);
   else shopStore.save({ ...it, bought: !it.bought });
 });
@@ -1648,31 +1660,53 @@ function renderCollection() {
   renderGroups();
 }
 
-/* "All paints": grouped by type or brand (remembered in the browser) */
-let groupBy = 'type';
-try { if (localStorage.getItem('pb-groupBy') === 'brand') groupBy = 'brand'; } catch {}
+/* "All paints": grouped by paint type, color or brand (remembered in the browser).
+   Inside a group paints go round the color wheel from red, like pots on a shelf; greys, black and white come last, dark to light. */
+let groupBy = 'role';
+try { const g = localStorage.getItem('pb-groupBy'); if (g === 'hue' || g === 'brand') groupBy = g; } catch {}
 const byName = (a, b) => a.name.localeCompare(b.name, 'pl');
+const byHue = (a, b) => {
+  const na = a.lch[1] < 0.03, nb = b.lch[1] < 0.03;
+  if (na !== nb) return na - nb;
+  if (na) return a.lab[0] - b.lab[0];
+  return ((a.lch[2] - 15 + 360) % 360) - ((b.lch[2] - 15 + 360) % 360) || a.lab[0] - b.lab[0];
+};
 function renderGroups() {
   if (holdWhileTyping(renderGroups)) return;
+  const q = norm($('colQ').value.trim());
+  const list = q ? mine.filter(p => norm(p.name + ' ' + p.brand).includes(q)) : mine;
   let G;
   if (groupBy === 'brand') {
     const m = new Map();
-    for (const p of mine) {
+    for (const p of list) {
       const k = p.brand.split(',')[0].trim();
       if (!m.has(k)) m.set(k, []);
       m.get(k).push(p);
     }
     G = [...m.entries()].sort((a, b) => a[0].localeCompare(b[0], 'pl'))
       .map(([k, ps]) => [k, ps.slice().sort((a, b) => a.brand.localeCompare(b.brand, 'pl') || byName(a, b))]);
+  } else if (groupBy === 'hue') {
+    const op = list.filter(p => opaque(p) && p.lch[1] >= 0.03);
+    G = [...SECTORS.map(s => [s.key, s.name]), ['braz', T('brąz', 'brown')], ['kosc', T('kość / beż', 'bone / beige')]]
+      .map(([k, n]) => [n, op.filter(p => p.desc.sector === k)]);
+    G.push(
+      [T('Czerń, biel, szarości', 'Black, white and greys'), list.filter(p => opaque(p) && p.lch[1] < 0.03)],
+      [T('Washe i contrasty', 'Washes and contrasts'), list.filter(p => TRANSPARENT.has(p.role))],
+      [T('Metaliki i tekstury', 'Metallics and textures'), list.filter(p => p.role === 'metallic' || p.role === 'technical')]);
+    G = G.map(([n, ps]) => [n, ps.slice().sort(byHue)]);
   } else {
-    G = [
-      [T('Kryjące kolorowe', 'Opaque colors'), mine.filter(p => opaque(p) && p.lch[1] >= 0.03)],
-      [T('Czerń, biel, szarości', 'Black, white and greys'), mine.filter(p => opaque(p) && p.lch[1] < 0.03)],
-      [T('Washe i contrasty', 'Washes and contrasts'), mine.filter(p => TRANSPARENT.has(p.role))],
-      [T('Metaliki i tekstury', 'Metallics and textures'), mine.filter(p => p.role === 'metallic' || p.role === 'technical')],
-    ];
+    const rank = r => { const i = SHOP_ORDER.indexOf(r); return i < 0 ? SHOP_ORDER.length : i; };
+    const m = new Map();
+    for (const p of list.slice().sort((a, b) => rank(a.role) - rank(b.role))) {
+      const k = SHOP_ORDER.includes(p.role) ? p.role : '';
+      if (!m.has(k)) m.set(k, []);
+      m.get(k).push(p);
+    }
+    G = [...m].map(([r, ps]) => [ROLE_PL[r] || T('inne', 'other'), ps.sort(byHue)]);
   }
-  $('groups').innerHTML = G.filter(g => g[1].length).map(([t, ps]) => `<div style="display:grid;gap:6px;min-width:0"><h3>${esc(t)} <span class="muted small">${ps.length}</span></h3><ul class="plist">${ps.map(p => prow(p, p.hex.toUpperCase(), noteHtml(p))).join('')}</ul></div>`).join('');
+  const row = p => `<li class="prow"><span class="sw" data-tip="${esc(p.id)}" style="--c:${p.hex};--g:${p.grey}"></span><span style="min-width:0"><button class="linkbtn nm" data-open="${esc(p.id)}" title="${T('Sprawdź w „Przed zakupem”', 'Check in “Before you buy”')}">${esc(p.name)}</button> <span class="tag">${esc(p.brand)}${groupBy === 'role' ? '' : ', ' + (ROLE_PL[p.role] || p.role)}, ${p.desc.text}</span></span>${noteHtml(p)}</li>`;
+  $('groups').innerHTML = G.filter(g => g[1].length).map(([t, ps]) => `<div style="display:grid;gap:6px;min-width:0"><h3>${esc(t)} <span class="muted small">${ps.length}</span></h3><ul class="plist multi">${ps.map(row).join('')}</ul></div>`).join('')
+    || `<p class="small muted">${T('Nic nie pasuje do wyszukiwania.', 'Nothing matches the search.')}</p>`;
   $('groupBy').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.k === groupBy));
 }
 $('groupBy').addEventListener('click', e => {
@@ -1681,6 +1715,8 @@ $('groupBy').addEventListener('click', e => {
   try { localStorage.setItem('pb-groupBy', groupBy); } catch {}
   renderGroups();
 });
+$('colQ').addEventListener('input', renderGroups);
+$('groups').addEventListener('click', e => { const b = e.target.closest('[data-open]'); if (b) openInBuy(b.dataset.open); });
 $('valuesOnly').addEventListener('change', e => {
   document.body.classList.toggle('values-only', e.target.checked);
   document.querySelectorAll('.vdot').forEach(c => c.setAttribute('fill', e.target.checked ? c.dataset.g : c.dataset.c));
