@@ -13,9 +13,9 @@
   --ink: #1c1d1e;
   --muted: #55585b;
   --line: #b0b2b4;
-  --brass: #7d5f22;       /* the only UI accent: brass */
-  --good: #2f6b3a;
-  --warn: #8a5a10;
+  --brass: #6e5219;       /* the only UI accent: brass */
+  --good: #285d32;
+  --warn: #7a4f0c;
   --bad: #8e2b2b;
   --display: "Archivo", "Arial Narrow", system-ui, sans-serif;
   --body: "Atkinson Hyperlegible", system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -24,13 +24,13 @@
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --ground: #3b3c3d; --panel: #464748; --well: #525354; --ink: #ececea; --muted: #a8aaac;
-    --line: #5c5d5f; --brass: #d3ab5c; --good: #7fc48b; --warn: #e0b060; --bad: #ec8b8b; color-scheme: dark;
+    --ground: #3b3c3d; --panel: #464748; --well: #525354; --ink: #ececea; --muted: #c6c8ca;
+    --line: #5c5d5f; --brass: #e6c27a; --good: #9fdcaa; --warn: #f0c87a; --bad: #fcbaba; color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
-  --ground: #3b3c3d; --panel: #464748; --well: #525354; --ink: #ececea; --muted: #a8aaac;
-  --line: #5c5d5f; --brass: #d3ab5c; --good: #7fc48b; --warn: #e0b060; --bad: #ec8b8b; color-scheme: dark;
+  --ground: #3b3c3d; --panel: #464748; --well: #525354; --ink: #ececea; --muted: #c6c8ca;
+  --line: #5c5d5f; --brass: #e6c27a; --good: #9fdcaa; --warn: #f0c87a; --bad: #fcbaba; color-scheme: dark;
 }
 * { box-sizing: border-box; }
 body {
@@ -123,6 +123,13 @@ input[type=text] { width: 10ch; }
   text-align: left; font: inherit; color: inherit; background: var(--well); border: 1px solid var(--line); border-radius: var(--r); padding: 8px 10px; cursor: pointer;
 }
 .recipe[aria-pressed="true"] { border-color: var(--brass); box-shadow: inset 0 0 0 1px var(--brass); }
+/* Phones: the badge moves under the parts, otherwise it overlapped the paint names. */
+@media (max-width: 620px) {
+  .recipe { grid-template-columns: 56px minmax(0, 1fr); row-gap: 6px; }
+  .recipe .pair { grid-row: span 2; align-self: start; }
+  .recipe .badge { justify-self: start; }
+  .recipe .part { white-space: normal; }
+}
 .pair { width: 56px; height: 34px; border-radius: 4px; overflow: hidden; display: grid; grid-template-columns: 1fr 1fr; box-shadow: inset 0 0 0 1px rgb(0 0 0 / .2); }
 .pair i { background: var(--c); }
 .parts { display: flex; flex-wrap: wrap; gap: 4px 12px; }
@@ -216,6 +223,7 @@ footer { font-size: .85rem; color: var(--muted); max-width: 75ch; }
 .shop li { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; grid-template-areas: "sw hd acts" "sw alts acts" "sw note note"; gap: 2px 12px; align-items: start; background: var(--well); border: 1px solid var(--line); border-radius: var(--r); padding: 10px 12px; }
 .shop li.bought { opacity: .6; }
 .shop li.bought .nm { text-decoration: line-through; }
+.shop .hd .linkbtn.nm { font-weight: inherit; text-align: left; }
 .shop .sw { grid-area: sw; width: 30px; height: 30px; align-self: start; }
 .shop .hd { grid-area: hd; min-width: 0; overflow-wrap: anywhere; }
 .shop .acts { grid-area: acts; display: flex; gap: 6px; flex-wrap: wrap; justify-content: end; }
@@ -234,12 +242,20 @@ footer { font-size: .85rem; color: var(--muted); max-width: 75ch; }
 .note textarea:focus { border-color: var(--brass); outline: none; box-shadow: inset 0 0 0 1px var(--brass); }
 .shop .note { grid-area: note; }
 .prow .note { grid-column: 2 / -1; margin-top: -4px; }
+.shopgroups { display: grid; gap: 16px; }
+.shopgroups h3 { font-size: 1rem; margin-bottom: 6px; text-transform: capitalize; display: flex; gap: 8px; align-items: baseline; }
 .shop .alts { grid-area: alts; min-width: 0; font-size: .82rem; color: var(--muted); }
 @media (max-width: 620px) {
   .shop li { grid-template-columns: 30px minmax(0, 1fr); grid-template-areas: "sw hd" "alts alts" "note note" "acts acts"; row-gap: 8px; align-items: center; }
   .shop .acts { justify-content: start; }
 }
 .count { font-variant-numeric: tabular-nums; font-size: .8em; color: var(--brass); }
+/* Touch screens: 44px targets for buttons, tabs and note toggles; 16px in the note field so iOS does not zoom in on focus. */
+@media (pointer: coarse) {
+  .btn, .seg button, .zoombar button, nav.tabs a, .note summary { min-height: 44px; display: inline-flex; align-items: center; touch-action: manipulation; }
+  .note summary { display: flex; }
+  .note textarea { font-size: 16px; }
+}
 
 /* chapter colours (inside Schemes) */
 .chapcols { display: grid; grid-template-columns: minmax(0, 380px) minmax(0, 1fr); gap: 20px; align-items: start; }
@@ -249,8 +265,15 @@ footer { font-size: .85rem; color: var(--muted); max-width: 75ch; }
 .chaplist { display: grid; gap: 14px; max-height: min(70vh, 900px); overflow-y: auto; overscroll-behavior: contain; padding-right: 4px; }
 @media (max-width: 860px) { .chaplist { max-height: 55vh; } }
 .chapgroup { display: grid; gap: 6px; }
-.chapgroup h3 { font-size: 1rem; display: flex; gap: 8px; align-items: baseline; }
-.chapgroup ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 4px; }
+.chapgroup h3 { font-size: 1rem; display: flex; gap: 8px; align-items: baseline; position: sticky; top: 0; z-index: 1; background: var(--panel); padding: 4px 0; }
+.chapgroup ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 4px; }
+/* Wide screens: the list panel stays in view while the detail scrolls. Phones: a button in the detail jumps back to the list. */
+@media (min-width: 861px) {
+  #sch-chap > .panel:first-child { position: sticky; top: 12px; }
+  #sch-chap .chaplist { max-height: max(300px, calc(100dvh - 380px)); }
+}
+.backlist { display: none; }
+@media (max-width: 860px) { .backlist { display: inline-flex; } }
 .chap { width: 100%; display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 8px; align-items: center; text-align: left; font: inherit; font-size: .88rem; line-height: 1.2;
   color: inherit; background: var(--well); border: 1px solid transparent; border-radius: var(--r); padding: 4px 8px 4px 4px; cursor: pointer; }
 .chap:hover { border-color: var(--line); }
@@ -485,7 +508,7 @@ footer { font-size: .85rem; color: var(--muted); max-width: 75ch; }
         <button class="btn quiet" id="clearBought" data-i="clearBought" hidden>Usuń kupione z listy</button>
       </div>
       <p class="small muted" id="shopNote" data-i="shopNote">Farbę dodasz do listy w zakładce „Przed zakupem”. Przy każdej pozycji widzisz ocenę liczoną z Twojej aktualnej kolekcji (zmienia się, gdy dokupisz farby) i zamienniki z innych marek, gdyby w sklepie nie było tej konkretnej.</p>
-      <ul class="shop" id="shopList"></ul>
+      <div class="shopgroups" id="shopList"></div>
     </div>
   </section>
 
@@ -665,6 +688,7 @@ const ROLE_PL = EN
   ? { base: 'base', layer: 'layer', shade: 'wash', contrast: 'contrast', speedpaint: 'speedpaint', metallic: 'metallic', technical: 'technical / texture', air: 'air', dry: 'dry', ink: 'ink' }
   : { base: 'base', layer: 'layer', shade: 'wash', contrast: 'contrast', speedpaint: 'speedpaint', metallic: 'metalik', technical: 'technical / tekstura', air: 'air', dry: 'dry', ink: 'ink' };
 const TRANSPARENT = new Set(['shade', 'contrast', 'speedpaint', 'ink']);
+const SHOP_ORDER = ['base', 'layer', 'shade', 'contrast', 'speedpaint', 'ink', 'dry', 'air', 'metallic', 'technical'];
 
 /* ---------- data ---------- */
 const ownedSet = new Set(D.owned);
@@ -1143,21 +1167,41 @@ function renderShop() {
   const open = items.filter(it => !it.bought).length;
   $('shopCount').textContent = open ? `(${open})` : '';
   $('clearBought').hidden = !items.some(it => it.bought);
-  $('shopList').innerHTML = items.length ? items.map(it => {
+  const row = it => {
     const p = allSearch.find(x => x.id === it.id);
     const alts = p ? equivalents(p, 3).filter(([, d]) => d < 9).map(([q, d]) => `${esc(q.name)} (${esc(brandOf(q))}${q.owned ? T(', masz', ', owned') : ''})`).join(', ') : '';
     const vd = p && !it.bought ? verdictOf(p) : null;
     return `<li class="${it.bought ? 'bought' : ''}"><span class="sw" style="--c:${esc(p ? p.hex : it.hex)};--g:${p ? p.grey : '#888'}"></span>
-      <span class="hd"><span class="nm">${esc(it.name)}</span> <span class="tag">${esc(it.brand)}, ${ROLE_PL[it.role] || esc(it.role)}</span>${vd ? ` <span class="badge ${vd.cls}" title="${esc(vd.why)}">${vd.v}</span>` : ''}${vd ? shopWhy(p, vd) : ''}</span>
+      <span class="hd">${p ? `<button class="linkbtn nm" data-act="open" data-k="${esc(docId(it.id))}" title="${T('Sprawdź w „Przed zakupem”', 'Check in “Before you buy”')}">${esc(it.name)}</button>` : `<span class="nm">${esc(it.name)}</span>`} <span class="tag">${esc(it.brand)}, ${ROLE_PL[it.role] || esc(it.role)}</span>${vd ? ` <span class="badge ${vd.cls}" title="${esc(vd.why)}">${vd.v}</span>` : ''}${vd ? shopWhy(p, vd) : ''}</span>
       ${alts ? `<span class="alts">${T('Zamienniki', 'Substitutes')}: ${alts}</span>` : ''}
       ${noteHtml(p || it)}
       <span class="acts"><button class="btn quiet" data-act="bought" data-k="${esc(docId(it.id))}" aria-pressed="${!!it.bought}">${it.bought ? T('Kupione', 'Bought') : T('Oznacz jako kupione', 'Mark as bought')}</button><button class="btn quiet" data-act="remove" data-k="${esc(docId(it.id))}" aria-label="${T(`Usuń ${esc(it.name)} z listy`, `Remove ${esc(it.name)} from the list`)}">${T('Usuń', 'Remove')}</button></span></li>`;
-  }).join('') : `<li style="display:block" class="small muted">${T('Lista jest pusta.', 'The list is empty.')}</li>`;
+  };
+  // One section per paint type (base, layer, wash, contrast...), in SHOP_ORDER; unknown types go last.
+  const rank = r => { const i = SHOP_ORDER.indexOf(r); return i < 0 ? SHOP_ORDER.length : i; };
+  const groups = new Map();
+  for (const it of items.slice().sort((a, b) => rank(a.role) - rank(b.role))) {
+    const k = SHOP_ORDER.includes(it.role) ? it.role : '';
+    if (!groups.has(k)) groups.set(k, []);
+    groups.get(k).push(it);
+  }
+  $('shopList').innerHTML = items.length ? [...groups].map(([r, its]) => {
+    const left = its.filter(it => !it.bought).length;
+    return `<div><h3>${esc(ROLE_PL[r] || T('inne', 'other'))} <span class="muted small">${left}${left < its.length ? T(' z ', ' of ') + its.length : ''}</span></h3><ul class="shop">${its.map(row).join('')}</ul></div>`;
+  }).join('') : `<p class="small muted">${T('Lista jest pusta.', 'The list is empty.')}</p>`;
   syncShopButton();
 }
 $('shopList').addEventListener('click', e => {
   const b = e.target.closest('button[data-act]'); if (!b || !shopStore) return;
   const it = shopItems.get(b.dataset.k); if (!it) return;
+  if (b.dataset.act === 'open') {
+    // Opens the paint in "Before you buy": verdict, equivalents from other brands, mixes.
+    const p = allSearch.find(x => x.id === it.id); if (!p) return;
+    $('q').value = p.name; $('hits').innerHTML = '';
+    judge(p); location.hash = '#zakupy'; route();
+    if (matchMedia('(max-width: 860px)').matches) $('buyResult').scrollIntoView({ block: 'start', behavior: 'auto' }); else scrollTo(0, 0);
+    return;
+  }
   if (b.dataset.act === 'remove') shopStore.remove(b.dataset.k);
   else shopStore.save({ ...it, bought: !it.bought });
 });
@@ -1401,6 +1445,7 @@ function renderChapDetail() {
   if (ch.second && Math.abs(ch.armor.lab[0] - ch.second.lab[0]) < 0.1)
     tip = `<p class="tip-v">${T('<b>Pancerz i drugi kolor mają prawie tę samą wartość.</b> Z daleka się zleją. Rozjaśnij jeden z nich albo obrysuj granicę ciemnym washem.', '<b>The armor and the second color have almost the same value.</b> From a distance they will merge. Lighten one of them or line the border with a dark wash.')}</p>`;
   box.innerHTML = `
+    <button class="btn quiet backlist" id="chapBack">${T('↑ Wróć do listy chapterów', '↑ Back to the chapter list')}</button>
     <div class="chaphead">${chapPauldron(ch, linHex((metalOwn ? metalOwn[0] : { lin: lab2lin(metal.lab) }).lin))}
       <div style="display:grid;gap:6px;min-width:0"><h2>${esc(ch.name)}</h2>
         <p class="small muted">${ch.line ? T('Linia', 'Line') + ': ' + esc(ch.line) : T('Linia nieznana', 'Unknown line')}, ${STATUS1[ch.status]}. <a href="${url}" target="_blank" rel="noopener">${T('Opis na wiki', 'Wiki entry')}</a></p>
@@ -1423,7 +1468,14 @@ function renderChapters() {
   const src = D.chaptersSource, srcUrl = src && src.urls && src.urls[0];
   $('chapNote').innerHTML = T(`${chapters.length} chapterów z ilustracją na wiki. Kolory wyliczone z ilustracji, linia genetyczna i status odczytane z opisu, więc u części linia jest nieznana.`, `${chapters.length} chapters with an illustration on the wiki. Colors are sampled from the illustrations, the gene-seed line and status are read from the descriptions, so some lines are unknown.`)
     + (srcUrl ? ` ${T('Źródło', 'Source')}: <a href="${esc(srcUrl)}" target="_blank" rel="noopener">${esc(src.name.split(':')[0])}</a>, ${src.license_url ? `<a href="${esc(src.license_url)}" target="_blank" rel="noopener">${esc(src.license)}</a>` : esc(src.license || '')}.` : '');
-  renderChapList(); renderChapDetail();
+  renderChapList(); renderChapDetail(); showChapSel();
+}
+// Scrolls only the list box, not the page, so the selected chapter is visible when the view opens.
+function showChapSel() {
+  const list = $('chapList'), b = list.querySelector('.chap[aria-pressed="true"]');
+  if (!b) return;
+  const top = b.getBoundingClientRect().top - list.getBoundingClientRect().top + list.scrollTop;
+  list.scrollTop = Math.max(0, top - list.clientHeight / 3);
 }
 // without chapters.json / palettes.json those kinds of scheme are left out
 if (!chapters.length) { $('schMode').querySelector('[data-k=chap]').remove(); if (schMode === 'chap') schMode = 'harm'; }
@@ -1461,6 +1513,7 @@ $('chapDetail').addEventListener('click', e => {
     applySchMode(); $('v-schematy').scrollIntoView({ block: 'start', behavior: reduceMotion.matches ? 'auto' : 'smooth' });
   }
   if (e.target.closest('#chapWheel')) { setTarget(chapSel.armor.lab); location.hash = '#kolo'; }
+  if (e.target.closest('#chapBack')) { $('sch-chap').scrollIntoView({ block: 'start', behavior: reduceMotion.matches ? 'auto' : 'smooth' }); showChapSel(); }
 });
 
 /* ---------- INSPIRATION (Schemes, third mode) ----------
